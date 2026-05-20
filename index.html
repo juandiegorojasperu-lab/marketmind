@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketMind — Competitor Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-navy: #0a192f;
+            --secondary-navy: #112240;
+            --accent-blue: #64ffda;
+            --text-main: #e6edf3;
+            --text-dim: #8892b0;
+            --white: #ffffff;
+            --border-color: #30363d;
+            --bg-body: #0d1117;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--primary-navy);
+            padding: 0 0 2.5rem 0;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .hero-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+            margin-bottom: 2.5rem;
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--white);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        header p {
+            color: var(--accent-blue);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.9rem;
+        }
+
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+        }
+
+        .controls {
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .search-container input {
+            width: 100%;
+            padding: 0.8rem 1.2rem;
+            background-color: var(--secondary-navy);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--white);
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-container input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.1);
+        }
+
+        .table-wrapper {
+            background-color: var(--secondary-navy);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px -15px rgba(2, 12, 27, 0.7);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        thead {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            padding: 1rem 1.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: rgba(100, 255, 218, 0.05);
+        }
+
+        .company-name {
+            font-weight: 600;
+            color: var(--white);
+            display: flex;
+            align-items: center;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 12px;
+            display: inline-block;
+        }
+
+        .status-green { background-color: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.4); }
+        .status-yellow { background-color: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.4); }
+        .status-red { background-color: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.4); }
+
+        .tag {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            background-color: rgba(100, 255, 218, 0.1);
+            color: var(--accent-blue);
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .score-badge {
+            display: inline-block;
+            padding: 0.2rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-align: center;
+            min-width: 50px;
+        }
+
+        .score-top {
+            background-color: rgba(74, 222, 128, 0.15);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+        }
+
+        .score-mid {
+            background-color: rgba(251, 191, 36, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .score-bottom {
+            background-color: rgba(248, 113, 113, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+
+        footer {
+            padding: 2rem 1.5rem;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            .table-wrapper {
+                overflow-x: auto;
+            }
+            
+            header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        .chart-section {
+            margin-top: 4rem;
+            background-color: var(--secondary-navy);
+            border-radius: 12px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px -15px rgba(2, 12, 27, 0.7);
+        }
+
+        .chart-section h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--white);
+            display: flex;
+            align-items: center;
+        }
+
+        .chart-section h2::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 1.25rem;
+            background-color: var(--accent-blue);
+            margin-right: 0.75rem;
+            border-radius: 2px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(2, 12, 27, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+
+        .modal-content {
+            background-color: var(--secondary-navy);
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow-y: auto;
+            padding: 3rem;
+            box-shadow: 0 20px 40px -15px rgba(2, 12, 27, 0.9);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--accent-blue);
+        }
+
+        .modal-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            font-size: 2rem;
+            color: var(--white);
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2.5rem;
+        }
+
+        .swot-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .swot-item {
+            padding: 1rem;
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+        }
+
+        .swot-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .swot-s { color: #4ade80; }
+        .swot-w { color: #f87171; }
+        .swot-o { color: #60a5fa; }
+        .swot-t { color: #fbbf24; }
+
+        .swot-list {
+            font-size: 0.85rem;
+            color: var(--text-main);
+            padding-left: 1.2rem;
+        }
+
+        .metrics-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .metric-card {
+            padding: 1.2rem;
+            background-color: rgba(100, 255, 218, 0.05);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 0.2rem;
+            display: block;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--white);
+        }
+
+        .timeline-section {
+            margin-top: 2.5rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: var(--border-color);
+        }
+
+        .timeline-event {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .timeline-event::before {
+            content: '';
+            position: absolute;
+            left: -2.4rem;
+            top: 0.4rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--accent-blue);
+            border: 3px solid var(--secondary-navy);
+        }
+
+        .event-date {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent-blue);
+            margin-bottom: 0.2rem;
+        }
+
+        .event-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--white);
+        }
+
+        @media (max-width: 768px) {
+            .modal-grid {
+                grid-template-columns: 1fr;
+            }
+            .modal-content {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="hero.png" alt="MarketMind hero" class="hero-image">
+        <h1>MarketMind</h1>
+        <p>Know your competition, own your market</p>
+    </header>
+
+    <main>
+        <div class="controls">
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Search companies, products, or keywords...">
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Founded</th>
+                        <th>Funding ($M)</th>
+                        <th>Employees</th>
+                        <th>Core Product</th>
+                        <th>Market Score</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody id="competitorTable">
+                    <!-- Rows will be populated by JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <section class="chart-section">
+            <h2>Funding Comparison ($M)</h2>
+            <div class="chart-container">
+                <canvas id="fundingChart"></canvas>
+            </div>
+        </section>
+    </main>
+
+    <div id="deepDiveModal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+            <div id="modalBody">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 MarketMind Intelligence Systems. All rights reserved. Professional Grade Competitive Analysis.
+    </footer>
+
+    <script>
+        const competitors = [
+            {
+                name: "NexusFlow",
+                founded: 2022,
+                funding: 45,
+                employees: 120,
+                product: "Streamline Engine",
+                description: "AI-driven workflow automation for distributed engineering teams.",
+                swot: {
+                    s: ["Patented AI core", "High developer retention"],
+                    w: ["Complex setup", "Limited mobile support"],
+                    o: ["Mid-market expansion", "Integration partners"],
+                    t: ["Large incumbents", "Data privacy laws"]
+                },
+                metrics: { marketShare: "12%", growth: "140%", cac: "$450" },
+                timeline: [
+                    { date: "Oct 2023", title: "Series A: $30M" },
+                    { date: "Mar 2022", title: "Seed Round: $15M" }
+                ]
+            },
+            {
+                name: "VantagePoint AI",
+                founded: 2021,
+                funding: 112,
+                employees: 340,
+                product: "Vision Suite",
+                description: "Predictive retail analytics using computer vision and edge computing.",
+                swot: {
+                    s: ["Scale of data", "Fortune 500 clients"],
+                    w: ["High hardware costs", "Lengthy sales cycle"],
+                    o: ["Global logistics markets", "AI hardware"],
+                    t: ["Edge computing rivals", "Economic slowdown"]
+                },
+                metrics: { marketShare: "28%", growth: "85%", cac: "$1,200" },
+                timeline: [
+                    { date: "Jan 2024", title: "Series B: $80M" },
+                    { date: "Nov 2021", title: "Seed: $32M" }
+                ]
+            },
+            {
+                name: "CloudSentry",
+                founded: 2023,
+                funding: 18,
+                employees: 45,
+                product: "ZeroTrust Guard",
+                description: "Autonomous cybersecurity mesh for multi-cloud infrastructure.",
+                swot: {
+                    s: ["Cloud native", "Zero latency encryption"],
+                    w: ["Small sales team", "Brand awareness"],
+                    o: ["GovTech contracts", "IoT security"],
+                    t: ["Major cloud providers", "Zero-day exploits"]
+                },
+                metrics: { marketShare: "4%", growth: "310%", cac: "$280" },
+                timeline: [
+                    { date: "Aug 2023", title: "Seed: $18M" }
+                ]
+            },
+            {
+                name: "Lumina Health",
+                founded: 2020,
+                funding: 82,
+                employees: 210,
+                product: "PatientSync",
+                description: "Interoperable health record management platform for modern clinics.",
+                swot: {
+                    s: ["HIPAA compliant stack", "UX focus"],
+                    w: ["Niche clinic focus", "Slow API adoption"],
+                    o: ["Telemedicine suite", "Patient portal"],
+                    t: ["Epic Systems", "Healthcare regulation"]
+                },
+                metrics: { marketShare: "15%", growth: "62%", cac: "$890" },
+                timeline: [
+                    { date: "May 2023", title: "Series B: $50M" },
+                    { date: "Sep 2020", title: "Series A: $32M" }
+                ]
+            },
+            {
+                name: "EcoMetric",
+                founded: 2022,
+                funding: 31,
+                employees: 85,
+                product: "CarbonGraph",
+                description: "Real-time ESG reporting and supply chain sustainability tracking.",
+                swot: {
+                    s: ["Unique sensor data", "Audit-ready reports"],
+                    w: ["Data sourcing friction", "High pricing"],
+                    o: ["EU regulatory shifts", "Supplier network"],
+                    t: ["In-house solutions", "Standardization wars"]
+                },
+                metrics: { marketShare: "9%", growth: "115%", cac: "$620" },
+                timeline: [
+                    { date: "Dec 2022", title: "Seed: $31M" }
+                ]
+            }
+        ];
+
+        function openDeepDive(name) {
+            const comp = competitors.find(c => c.name === name);
+            const modalBody = document.getElementById('modalBody');
+            
+            modalBody.innerHTML = `
+                <div class="modal-header">
+                    <h2>${comp.name}</h2>
+                    <p style="color: var(--text-dim)">${comp.description}</p>
+                </div>
+                <div class="modal-grid">
+                    <div>
+                        <h3 style="color: var(--white); margin-bottom: 1rem; font-size: 1rem;">SWOT Analysis</h3>
+                        <div class="swot-grid">
+                            <div class="swot-item">
+                                <span class="swot-title swot-s">Strengths</span>
+                                <ul class="swot-list">${comp.swot.s.map(i => `<li>${i}</li>`).join('')}</ul>
+                            </div>
+                            <div class="swot-item">
+                                <span class="swot-title swot-w">Weaknesses</span>
+                                <ul class="swot-list">${comp.swot.w.map(i => `<li>${i}</li>`).join('')}</ul>
+                            </div>
+                            <div class="swot-item">
+                                <span class="swot-title swot-o">Opportunities</span>
+                                <ul class="swot-list">${comp.swot.o.map(i => `<li>${i}</li>`).join('')}</ul>
+                            </div>
+                            <div class="swot-item">
+                                <span class="swot-title swot-t">Threats</span>
+                                <ul class="swot-list">${comp.swot.t.map(i => `<li>${i}</li>`).join('')}</ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metrics-panel">
+                        <div class="metric-card">
+                            <span class="metric-label">Est. Market Share</span>
+                            <span class="metric-value">${comp.metrics.marketShare}</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">YoY Growth</span>
+                            <span class="metric-value">${comp.metrics.growth}</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Avg. CAC</span>
+                            <span class="metric-value">${comp.metrics.cac}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="timeline-section">
+                    <h3 style="color: var(--white); margin-bottom: 1.5rem; font-size: 1rem;">Funding Timeline</h3>
+                    <div class="timeline">
+                        ${comp.timeline.map(e => `
+                            <div class="timeline-event">
+                                <div class="event-date">${e.date}</div>
+                                <div class="event-title">${e.title}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('deepDiveModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('deepDiveModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('deepDiveModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('competitorTable');
+            tbody.innerHTML = '';
+
+            // Calculate scores and sort data descending
+            const scoredData = data.map(comp => ({
+                ...comp,
+                marketScore: parseFloat(((comp.funding / 10) + (comp.employees / 100)).toFixed(1))
+            })).sort((a, b) => b.marketScore - a.marketScore);
+
+            scoredData.forEach((comp, index) => {
+                let statusClass = 'status-red';
+                if (comp.funding > 50) {
+                    statusClass = 'status-green';
+                } else if (comp.funding >= 10) {
+                    statusClass = 'status-yellow';
+                }
+
+                // Determine score color coding
+                let scoreClass = 'score-bottom';
+                if (index < 2) {
+                    scoreClass = 'score-top';
+                } else if (index === 2) {
+                    scoreClass = 'score-mid';
+                }
+
+                const row = document.createElement('tr');
+                row.style.cursor = 'pointer';
+                row.onclick = () => openDeepDive(comp.name);
+                row.innerHTML = `
+                    <td class="company-name">
+                        <span class="status-dot ${statusClass}"></span>
+                        ${comp.name}
+                    </td>
+                    <td>${comp.founded}</td>
+                    <td>$${comp.funding}M</td>
+                    <td>${comp.employees}</td>
+                    <td><span class="tag">${comp.product}</span></td>
+                    <td><span class="score-badge ${scoreClass}">${comp.marketScore}</span></td>
+                    <td>${comp.description}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Initial render
+        renderTable(competitors);
+
+        // Chart Initialization
+        let fundingChart;
+
+        function initChart(data) {
+            const ctx = document.getElementById('fundingChart').getContext('2d');
+            
+            // Sort data by funding for a better visual hierarchy
+            const sortedData = [...data].sort((a, b) => b.funding - a.funding);
+            
+            fundingChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedData.map(c => c.name),
+                    datasets: [{
+                        label: 'Total Funding ($M)',
+                        data: sortedData.map(c => c.funding),
+                        backgroundColor: 'rgba(100, 255, 218, 0.2)',
+                        borderColor: '#64ffda',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        hoverBackgroundColor: 'rgba(100, 255, 218, 0.4)'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#112240',
+                            titleColor: '#64ffda',
+                            bodyColor: '#e6edf3',
+                            borderColor: '#30363d',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `Funding: $${context.parsed.x}M`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)',
+                                borderColor: 'transparent'
+                            },
+                            ticks: {
+                                color: '#8892b0',
+                                callback: function(value) {
+                                    return '$' + value + 'M';
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#e6edf3',
+                                font: {
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart(data) {
+            if (!fundingChart) return;
+            const sortedData = [...data].sort((a, b) => b.funding - a.funding);
+            fundingChart.data.labels = sortedData.map(c => c.name);
+            fundingChart.data.datasets[0].data = sortedData.map(c => c.funding);
+            fundingChart.update();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filtered = competitors.filter(comp => 
+                comp.name.toLowerCase().includes(searchTerm) ||
+                comp.product.toLowerCase().includes(searchTerm) ||
+                comp.description.toLowerCase().includes(searchTerm)
+            );
+            renderTable(filtered);
+            updateChart(filtered);
+        });
+
+        // Initial chart setup
+        initChart(competitors);
+    </script>
+</body>
+</html>
